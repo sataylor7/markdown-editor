@@ -2,7 +2,11 @@
  * Keyboard shortcut bindings for the editor.
  */
 
-import { toggleInline, toggleUnorderedList, toggleOrderedList } from './commands.js';
+import {
+  toggleInline,
+  toggleUnorderedList,
+  toggleOrderedList,
+} from './commands';
 
 export type LinkRequestHandler = () => void;
 
@@ -15,13 +19,20 @@ export interface KeymapOptions {
  * Attach keyboard event listeners to the contenteditable element.
  * Returns a cleanup function that removes all listeners.
  */
-export function attachKeymap(content: HTMLElement, options: KeymapOptions): () => void {
+export function attachKeymap(
+  content: HTMLElement,
+  options: KeymapOptions,
+): () => void {
   const handler = (e: KeyboardEvent) => handleKeydown(e, content, options);
   content.addEventListener('keydown', handler);
   return () => content.removeEventListener('keydown', handler);
 }
 
-function handleKeydown(e: KeyboardEvent, content: HTMLElement, options: KeymapOptions): void {
+function handleKeydown(
+  e: KeyboardEvent,
+  content: HTMLElement,
+  options: KeymapOptions,
+): void {
   const ctrl = e.ctrlKey || e.metaKey;
 
   if (ctrl) {
@@ -61,7 +72,11 @@ function handleKeydown(e: KeyboardEvent, content: HTMLElement, options: KeymapOp
 }
 
 /** Handle Enter key — exit list when pressing Enter on an empty list item. */
-function handleEnter(e: KeyboardEvent, content: HTMLElement, root: Element): void {
+function handleEnter(
+  e: KeyboardEvent,
+  content: HTMLElement,
+  root: Element,
+): void {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
 
@@ -72,7 +87,10 @@ function handleEnter(e: KeyboardEvent, content: HTMLElement, root: Element): voi
   let node: Node | null = range.startContainer;
   let li: HTMLElement | null = null;
   while (node && node !== root) {
-    if (node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === 'LI') {
+    if (
+      node.nodeType === Node.ELEMENT_NODE &&
+      (node as Element).tagName === 'LI'
+    ) {
       li = node as HTMLElement;
       break;
     }
@@ -121,7 +139,10 @@ function handleBackspace(e: KeyboardEvent, root: Element): void {
   let node: Node | null = range.startContainer;
   let li: HTMLElement | null = null;
   while (node && node !== root) {
-    if (node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === 'LI') {
+    if (
+      node.nodeType === Node.ELEMENT_NODE &&
+      (node as Element).tagName === 'LI'
+    ) {
       li = node as HTMLElement;
       break;
     }
@@ -156,7 +177,11 @@ function handleBackspace(e: KeyboardEvent, root: Element): void {
  * Handle Space key — detect markdown shorthand at start of a block.
  * "- " → unordered list, "1. " → ordered list.
  */
-function handleSpace(e: KeyboardEvent, content: HTMLElement, root: Element): void {
+function handleSpace(
+  e: KeyboardEvent,
+  content: HTMLElement,
+  root: Element,
+): void {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
 

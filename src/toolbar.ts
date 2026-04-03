@@ -2,8 +2,14 @@
  * Toolbar rendering and active-state management.
  */
 
-import { toggleInline, setHeading, toggleUnorderedList, toggleOrderedList, getLinkAtCursor } from './commands.js';
-import { selectionIsInTag, getAncestorByTag } from './selection.js';
+import {
+  toggleInline,
+  setHeading,
+  toggleUnorderedList,
+  toggleOrderedList,
+  getLinkAtCursor,
+} from './commands';
+import { selectionIsInTag, getAncestorByTag } from './selection';
 
 // ── SVG icons (inlined) ───────────────────────────────────────────────────────
 
@@ -21,7 +27,7 @@ interface ToolbarItem {
   id: string;
   label: string;
   icon?: string;
-  text?: string;         // fallback text label if no icon
+  text?: string; // fallback text label if no icon
   shortcut?: string;
   isActive?: (root: Element) => boolean;
   action: (root: Element, onLinkRequest: () => void) => void;
@@ -35,7 +41,8 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     label: 'Bold (Ctrl+B)',
     icon: ICONS.bold,
     shortcut: 'Ctrl+B',
-    isActive: (root) => selectionIsInTag('STRONG', root) || selectionIsInTag('B', root),
+    isActive: (root) =>
+      selectionIsInTag('STRONG', root) || selectionIsInTag('B', root),
     action: (root) => toggleInline(root, 'STRONG'),
   },
   {
@@ -43,7 +50,8 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     label: 'Italic (Ctrl+I)',
     icon: ICONS.italic,
     shortcut: 'Ctrl+I',
-    isActive: (root) => selectionIsInTag('EM', root) || selectionIsInTag('I', root),
+    isActive: (root) =>
+      selectionIsInTag('EM', root) || selectionIsInTag('I', root),
     action: (root) => toggleInline(root, 'EM'),
   },
   {
@@ -91,7 +99,11 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     isActive: (root) => {
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return false;
-      const li = getAncestorByTag(sel.getRangeAt(0).commonAncestorContainer, 'LI', root);
+      const li = getAncestorByTag(
+        sel.getRangeAt(0).commonAncestorContainer,
+        'LI',
+        root,
+      );
       return li?.parentElement?.tagName === 'UL';
     },
     action: (root) => toggleUnorderedList(root),
@@ -103,7 +115,11 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     isActive: (root) => {
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return false;
-      const li = getAncestorByTag(sel.getRangeAt(0).commonAncestorContainer, 'LI', root);
+      const li = getAncestorByTag(
+        sel.getRangeAt(0).commonAncestorContainer,
+        'LI',
+        root,
+      );
       return li?.parentElement?.tagName === 'OL';
     },
     action: (root) => toggleOrderedList(root),
@@ -128,7 +144,7 @@ export interface ToolbarOptions {
  */
 export function renderToolbar(
   container: HTMLElement,
-  options: ToolbarOptions
+  options: ToolbarOptions,
 ): { updateActiveState: () => void } {
   const buttons = new Map<string, HTMLButtonElement>();
 

@@ -4,7 +4,13 @@
  * no execCommand is used for formatting.
  */
 
-import { getCurrentRange, getAncestorByTag, getBlockAncestor, saveRange, restoreRange } from './selection.js';
+import {
+  getCurrentRange,
+  getAncestorByTag,
+  getBlockAncestor,
+  saveRange,
+  restoreRange,
+} from './selection';
 
 // ── Inline formatting ─────────────────────────────────────────────────────────
 
@@ -15,7 +21,11 @@ export function toggleInline(root: Element, tagName: 'STRONG' | 'EM'): void {
   const range = getCurrentRange();
   if (!range) return;
 
-  const existing = getAncestorByTag(range.commonAncestorContainer, tagName, root);
+  const existing = getAncestorByTag(
+    range.commonAncestorContainer,
+    tagName,
+    root,
+  );
 
   if (existing) {
     // Unwrap: replace the element with its children
@@ -79,7 +89,10 @@ export function setHeading(root: Element, level: 1 | 2 | 3 | 4): void {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
 
-  const block = getBlockAncestor(sel.getRangeAt(0).commonAncestorContainer, root);
+  const block = getBlockAncestor(
+    sel.getRangeAt(0).commonAncestorContainer,
+    root,
+  );
   if (!block || block === root) return;
 
   const targetTag = `H${level}`;
@@ -165,7 +178,11 @@ export function insertLink(root: Element, href: string): void {
   const range = getCurrentRange();
   if (!range) return;
 
-  const existingLink = getAncestorByTag(range.commonAncestorContainer, 'A', root);
+  const existingLink = getAncestorByTag(
+    range.commonAncestorContainer,
+    'A',
+    root,
+  );
   if (existingLink) {
     existingLink.setAttribute('href', href);
     return;
@@ -182,9 +199,10 @@ export function insertLink(root: Element, href: string): void {
     wrapRangeWithElement(range, 'a');
     // Set href on the newly created anchor
     const newLink = getAncestorByTag(
-      window.getSelection()?.getRangeAt(0).commonAncestorContainer ?? range.commonAncestorContainer,
+      window.getSelection()?.getRangeAt(0).commonAncestorContainer ??
+        range.commonAncestorContainer,
       'A',
-      root
+      root,
     );
     if (newLink) newLink.setAttribute('href', href);
   }
@@ -197,7 +215,11 @@ export function insertLink(root: Element, href: string): void {
 export function getLinkAtCursor(root: Element): string | null {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return null;
-  const a = getAncestorByTag(sel.getRangeAt(0).commonAncestorContainer, 'A', root);
+  const a = getAncestorByTag(
+    sel.getRangeAt(0).commonAncestorContainer,
+    'A',
+    root,
+  );
   return a ? (a.getAttribute('href') ?? '') : null;
 }
 

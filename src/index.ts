@@ -5,7 +5,7 @@
  * ESM bundle:   exports the class and a register() helper for explicit registration.
  */
 
-import { MarkdownEditor } from './editor.js';
+import { MarkdownEditor } from './editor';
 
 export { MarkdownEditor };
 

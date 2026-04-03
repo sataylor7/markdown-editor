@@ -10,12 +10,12 @@
  *   editor.addEventListener('change', e => e.detail.value)
  */
 
-import { styles } from './styles.js';
-import { parseMarkdown } from './parser.js';
-import { serializeToMarkdown } from './serializer.js';
-import { renderToolbar } from './toolbar.js';
-import { attachKeymap } from './keymap.js';
-import { insertLink, getLinkAtCursor } from './commands.js';
+import { styles } from './styles';
+import { parseMarkdown } from './parser';
+import { serializeToMarkdown } from './serializer';
+import { renderToolbar } from './toolbar';
+import { attachKeymap } from './keymap';
+import { insertLink, getLinkAtCursor } from './commands';
 
 const DEBOUNCE_MS = 300;
 
@@ -77,12 +77,19 @@ export class MarkdownEditor extends HTMLElement {
   disconnectedCallback(): void {
     this._keymapCleanup?.();
     if (this._selectionChangeHandler) {
-      document.removeEventListener('selectionchange', this._selectionChangeHandler);
+      document.removeEventListener(
+        'selectionchange',
+        this._selectionChangeHandler,
+      );
     }
     if (this._debounceTimer !== null) clearTimeout(this._debounceTimer);
   }
 
-  attributeChangedCallback(name: string, _oldValue: string | null, newValue: string | null): void {
+  attributeChangedCallback(
+    name: string,
+    _oldValue: string | null,
+    newValue: string | null,
+  ): void {
     if (!this._content) return; // Not yet rendered
 
     switch (name) {
@@ -150,11 +157,14 @@ export class MarkdownEditor extends HTMLElement {
     // Contenteditable area
     this._content = document.createElement('div');
     this._content.className = 'content';
-    this._content.contentEditable = this.hasAttribute('readonly') ? 'false' : 'true';
+    this._content.contentEditable = this.hasAttribute('readonly')
+      ? 'false'
+      : 'true';
     this._content.setAttribute('role', 'textbox');
     this._content.setAttribute('aria-multiline', 'true');
     this._content.setAttribute('spellcheck', 'true');
-    this._content.dataset.placeholder = this.getAttribute('placeholder') ?? 'Start writing…';
+    this._content.dataset.placeholder =
+      this.getAttribute('placeholder') ?? 'Start writing…';
 
     // Mount toolbar buttons
     const { updateActiveState } = renderToolbar(this._toolbar, {
@@ -189,7 +199,9 @@ export class MarkdownEditor extends HTMLElement {
     });
 
     // IME composition
-    this._content.addEventListener('compositionstart', () => { this._composing = true; });
+    this._content.addEventListener('compositionstart', () => {
+      this._composing = true;
+    });
     this._content.addEventListener('compositionend', () => {
       this._composing = false;
       this._scheduleChange();
@@ -200,7 +212,8 @@ export class MarkdownEditor extends HTMLElement {
 
     // selectionchange fires on document, not on the element
     this._selectionChangeHandler = () => {
-      if (!this._shadow.activeElement && document.activeElement !== this) return;
+      if (!this._shadow.activeElement && document.activeElement !== this)
+        return;
       this._updateActiveState?.();
     };
     document.addEventListener('selectionchange', this._selectionChangeHandler);
@@ -240,21 +253,25 @@ export class MarkdownEditor extends HTMLElement {
   private _scheduleChange(): void {
     if (this._debounceTimer !== null) clearTimeout(this._debounceTimer);
     // Dispatch immediate 'input' event
-    this.dispatchEvent(new CustomEvent('input', {
-      bubbles: true,
-      composed: true,
-      detail: { value: this.value },
-    }));
+    this.dispatchEvent(
+      new CustomEvent('input', {
+        bubbles: true,
+        composed: true,
+        detail: { value: this.value },
+      }),
+    );
 
     this._debounceTimer = setTimeout(() => {
       const markdown = this.value;
       // Update form value
       this._internals?.setFormValue(markdown);
-      this.dispatchEvent(new CustomEvent('change', {
-        bubbles: true,
-        composed: true,
-        detail: { value: markdown },
-      }));
+      this.dispatchEvent(
+        new CustomEvent('change', {
+          bubbles: true,
+          composed: true,
+          detail: { value: markdown },
+        }),
+      );
     }, DEBOUNCE_MS);
   }
 
@@ -275,7 +292,8 @@ export class MarkdownEditor extends HTMLElement {
   private _openLinkPopover(): void {
     // Save current selection so we can restore it after the popover input steals focus
     const sel = window.getSelection();
-    this._savedLinkRange = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
+    this._savedLinkRange =
+      sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
 
     const existingHref = getLinkAtCursor(this._content) ?? '';
 
@@ -319,8 +337,14 @@ export class MarkdownEditor extends HTMLElement {
     confirmBtn.addEventListener('click', apply);
     cancelBtn.addEventListener('click', cancel);
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); apply(); }
-      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        apply();
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cancel();
+      }
     });
 
     popover.appendChild(input);
