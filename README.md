@@ -22,7 +22,7 @@ Download `dist/wysiwyg-markdown.js` and include it on your page:
 <script src="wysiwyg-markdown.js"></script>
 ```
 
-### Via npm
+### Via npm (NOT DONE YET)
 
 ```bash
 npm install wysiwyg-markdown
