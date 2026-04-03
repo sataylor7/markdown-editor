@@ -171,12 +171,33 @@ export function renderToolbar(
     }
 
     btn.addEventListener('mousedown', (e) => {
-      // Prevent the editor from losing focus on toolbar click
+      // Save the current selection before the browser can disturb it.
+      // In some browsers (especially with Shadow DOM) focus can shift during
+      // mousedown even with preventDefault, clearing window.getSelection().
+      const sel = window.getSelection();
+      const savedRange =
+        sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
+
+      // Prevent focus from leaving the contenteditable
       e.preventDefault();
+
+      // Re-focus the editor and restore the saved selection.
+      // This is the robust path: some browsers (especially with Shadow DOM)
+      // still move focus on mousedown despite preventDefault.
+      options.content.focus();
+      if (savedRange && sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+      }
+
       item.action(options.root, options.onLinkRequest);
-      // Update active state after action
       updateActiveState();
     });
+
+    // tabIndex="-1" prevents Tab from landing on toolbar buttons (they are
+    // mouse-only controls), which also reinforces that they should not steal
+    // keyboard focus from the editor.
+    btn.tabIndex = -1;
 
     container.appendChild(btn);
     buttons.set(item.id, btn);

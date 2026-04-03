@@ -20,6 +20,8 @@ import {
 export function toggleInline(root: Element, tagName: 'STRONG' | 'EM'): void {
   const range = getCurrentRange();
   if (!range) return;
+  // Guard: selection must be inside the editor, not the main document
+  if (!root.contains(range.commonAncestorContainer)) return;
 
   const existing = getAncestorByTag(
     range.commonAncestorContainer,
@@ -88,11 +90,10 @@ function unwrapElement(el: Element): void {
 export function setHeading(root: Element, level: 1 | 2 | 3 | 4): void {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
+  const anchor = sel.getRangeAt(0).commonAncestorContainer;
+  if (!root.contains(anchor)) return;
 
-  const block = getBlockAncestor(
-    sel.getRangeAt(0).commonAncestorContainer,
-    root,
-  );
+  const block = getBlockAncestor(anchor, root);
   if (!block || block === root) return;
 
   const targetTag = `H${level}`;
@@ -121,6 +122,7 @@ function toggleList(root: Element, listTag: 'UL' | 'OL'): void {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
   const anchorNode = sel.getRangeAt(0).commonAncestorContainer;
+  if (!root.contains(anchorNode)) return;
 
   // Check if we're already inside a list item of this type
   const li = getAncestorByTag(anchorNode, 'LI', root);
@@ -177,6 +179,8 @@ function toggleList(root: Element, listTag: 'UL' | 'OL'): void {
 export function insertLink(root: Element, href: string): void {
   const range = getCurrentRange();
   if (!range) return;
+  // Guard: never mutate outside the editor
+  if (!root.contains(range.commonAncestorContainer)) return;
 
   const existingLink = getAncestorByTag(
     range.commonAncestorContainer,

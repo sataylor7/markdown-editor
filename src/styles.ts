@@ -143,8 +143,7 @@ export const styles = `
   /* ── Link popover ────────────────────────────── */
 
   .link-popover {
-    position: absolute;
-    z-index: 100;
+    /* position and z-index are set inline via JS using fixed positioning */
     background: #fff;
     border: 1px solid #d1d5db;
     border-radius: 6px;

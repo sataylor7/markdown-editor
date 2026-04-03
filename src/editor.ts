@@ -351,14 +351,16 @@ export class MarkdownEditor extends HTMLElement {
     popover.appendChild(confirmBtn);
     popover.appendChild(cancelBtn);
 
-    // Position below toolbar
-    this._editorRoot.style.position = 'relative';
+    // Use fixed positioning anchored to the toolbar's viewport coordinates so
+    // the popover is never clipped by overflow:hidden on any ancestor element.
     const toolbarRect = this._toolbar.getBoundingClientRect();
-    const rootRect = this._editorRoot.getBoundingClientRect();
-    popover.style.top = `${toolbarRect.bottom - rootRect.top + 4}px`;
-    popover.style.left = '8px';
+    popover.style.position = 'fixed';
+    popover.style.top = `${toolbarRect.bottom + 4}px`;
+    popover.style.left = `${toolbarRect.left + 8}px`;
+    popover.style.zIndex = '9999';
 
-    this._editorRoot.appendChild(popover);
+    // Append to shadow root so it still lives inside the component
+    this._shadow.appendChild(popover);
     this._linkPopover = popover;
 
     requestAnimationFrame(() => input.focus());
