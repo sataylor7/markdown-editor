@@ -320,13 +320,17 @@ export class MarkdownEditor extends HTMLElement {
 
     const apply = () => {
       const href = input.value.trim();
+      // Close popover and re-focus the editor FIRST so that the URL input is
+      // no longer active. Browsers block window.getSelection() modifications
+      // while a form input has focus, so _restoreSelection() must run after
+      // focus has returned to the contenteditable.
+      this._closeLinkPopover();
+      this._content.focus();
       if (href) {
         this._restoreSelection();
         insertLink(this._content, href);
         this._scheduleChange();
       }
-      this._closeLinkPopover();
-      this._content.focus();
     };
 
     const cancel = () => {
