@@ -29,6 +29,9 @@ export function saveRange(): RangeBookmark | null {
 export function restoreRange(bookmark: RangeBookmark): void {
   const sel = window.getSelection();
   if (!sel) return;
+  // If the bookmarked nodes were removed from the DOM by a replaceChild call,
+  // addRange will throw. Guard with a document.contains check first.
+  if (!document.contains(bookmark.startContainer)) return;
   try {
     const range = document.createRange();
     range.setStart(bookmark.startContainer, bookmark.startOffset);
@@ -36,7 +39,7 @@ export function restoreRange(bookmark: RangeBookmark): void {
     sel.removeAllRanges();
     sel.addRange(range);
   } catch {
-    // Node may have been replaced; silently ignore
+    // Silently ignore any remaining edge cases
   }
 }
 
@@ -75,6 +78,7 @@ export function collapseToEnd(node: Node): void {
 export function getBlockAncestor(node: Node, root: Element): Element | null {
   const BLOCK_TAGS = new Set([
     'P',
+    'DIV',  // browsers create <div> on Enter inside headings
     'H1',
     'H2',
     'H3',

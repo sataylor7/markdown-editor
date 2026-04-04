@@ -30,7 +30,14 @@ function serializeNode(node: Node): string {
     case 'H2': return `## ${serializeChildren(el)}\n\n`;
     case 'H3': return `### ${serializeChildren(el)}\n\n`;
     case 'H4': return `#### ${serializeChildren(el)}\n\n`;
-    case 'P':  return `${serializeChildren(el)}\n\n`;
+    case 'P':
+    case 'DIV': {
+      // Treat <div> as a paragraph — the browser creates these on Enter in some cases.
+      // Skip blocks that are empty or contain only a <br> (cursor placeholder).
+      const text = serializeChildren(el).replace(/\n/g, '').trim();
+      if (!text) return '';
+      return `${serializeChildren(el)}\n\n`;
+    }
     case 'STRONG': return `**${serializeChildren(el)}**`;
     case 'B':      return `**${serializeChildren(el)}**`;
     case 'EM':     return `_${serializeChildren(el)}_`;
@@ -42,9 +49,8 @@ function serializeNode(node: Node): string {
     case 'UL': return serializeList(el, 'ul');
     case 'OL': return serializeList(el, 'ol');
     case 'LI': return serializeChildren(el); // handled by parent list serializer
-    case 'BR': return '\n';
+    case 'BR': return ''; // lone <br> is just a cursor placeholder in empty blocks
     default:
-      // Pass through unknown elements (e.g., stray <div> from paste)
       return serializeChildren(el);
   }
 }
@@ -65,8 +71,9 @@ function serializeList(el: Element, kind: 'ul' | 'ol'): string {
 }
 
 /**
- * Escape characters that are significant in Markdown inline context.
- * We only escape characters that would misparse if left unescaped.
+ * Escape characters that are Markdown-significant.
+ * `#` is escaped because a text node starting with `#` inside a heading would
+ * produce output like `## # text` which parses as a nested heading.
  */
 function escapeMarkdown(text: string): string {
   return text
@@ -74,5 +81,6 @@ function escapeMarkdown(text: string): string {
     .replace(/\*/g, '\\*')
     .replace(/_/g, '\\_')
     .replace(/\[/g, '\\[')
-    .replace(/\]/g, '\\]');
+    .replace(/\]/g, '\\]')
+    .replace(/^(#{1,6}\s)/gm, '\\$1'); // escape leading # sequences
 }

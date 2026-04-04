@@ -19,22 +19,14 @@ import {
  */
 export function toggleInline(root: Element, tagName: 'STRONG' | 'EM'): void {
   const range = getCurrentRange();
-  console.log(`[commands] toggleInline(${tagName}) range:`, range);
-  if (!range) { console.warn('[commands] no range from getCurrentRange'); return; }
-
-  const inRoot = root.contains(range.commonAncestorContainer);
-  console.log(`[commands] commonAncestorContainer in root:`, inRoot, range.commonAncestorContainer);
-  if (!inRoot) { console.warn('[commands] range is outside editor root'); return; }
-
-  console.log(`[commands] range collapsed:`, range.collapsed, '— text:', range.toString());
+  if (!range) return;
+  if (!root.contains(range.commonAncestorContainer)) return;
 
   const existing = getAncestorByTag(range.commonAncestorContainer, tagName, root);
-  console.log(`[commands] existing <${tagName}>:`, existing);
-
   if (existing) {
     unwrapElement(existing);
   } else {
-    if (range.collapsed) { console.warn('[commands] range is collapsed — nothing to wrap'); return; }
+    if (range.collapsed) return;
     wrapRangeWithElement(range, tagName.toLowerCase());
   }
 }
@@ -90,25 +82,20 @@ function unwrapElement(el: Element): void {
  */
 export function setHeading(root: Element, level: 1 | 2 | 3 | 4): void {
   const sel = window.getSelection();
-  console.log(`[commands] setHeading(${level}) sel:`, sel, 'rangeCount:', sel?.rangeCount);
-  if (!sel || sel.rangeCount === 0) { console.warn('[commands] setHeading: no selection'); return; }
+  if (!sel || sel.rangeCount === 0) return;
 
-  const anchor = sel.getRangeAt(0).commonAncestorContainer;
-  console.log(`[commands] setHeading anchor:`, anchor, 'in root:', root.contains(anchor));
-  if (!root.contains(anchor)) { console.warn('[commands] setHeading: anchor outside root'); return; }
+  // Use startContainer (not commonAncestorContainer) so that multi-block
+  // selections always resolve to the block where the selection began, not
+  // their shared parent (which would be root itself).
+  const startNode = sel.getRangeAt(0).startContainer;
+  if (!root.contains(startNode)) return;
 
-  let block = getBlockAncestor(anchor, root);
-
-  // If no block found, the caret is directly in the root (empty editor or bare
-  // text node). Wrap whatever is there in a <p> first, then replace it.
-  if (!block || block === root) {
-    block = ensureBlockInRoot(root);
-  }
-  if (!block) { console.warn('[commands] setHeading: could not find or create block'); return; }
+  let block = getBlockAncestor(startNode, root);
+  if (!block || block === root) block = ensureBlockInRoot(root);
+  if (!block) return;
 
   const targetTag = `H${level}`;
   const newTag = block.tagName === targetTag ? 'P' : targetTag;
-  console.log(`[commands] setHeading replacing <${block.tagName}> with <${newTag}>`);
   replaceBlockTag(block, newTag);
 }
 
@@ -130,12 +117,11 @@ export function toggleOrderedList(root: Element): void {
 
 function toggleList(root: Element, listTag: 'UL' | 'OL'): void {
   const sel = window.getSelection();
-  console.log(`[commands] toggleList(${listTag}) sel:`, sel, 'rangeCount:', sel?.rangeCount);
-  if (!sel || sel.rangeCount === 0) { console.warn('[commands] toggleList: no selection'); return; }
+  if (!sel || sel.rangeCount === 0) return;
 
-  const anchorNode = sel.getRangeAt(0).commonAncestorContainer;
-  console.log(`[commands] toggleList anchorNode:`, anchorNode, 'in root:', root.contains(anchorNode));
-  if (!root.contains(anchorNode)) { console.warn('[commands] toggleList: anchor outside root'); return; }
+  // Use startContainer so multi-block selections resolve to the starting block.
+  const anchorNode = sel.getRangeAt(0).startContainer;
+  if (!root.contains(anchorNode)) return;
 
   // Check if we're already inside a list item of this type
   const li = getAncestorByTag(anchorNode, 'LI', root);
