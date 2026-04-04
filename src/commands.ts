@@ -19,21 +19,22 @@ import {
  */
 export function toggleInline(root: Element, tagName: 'STRONG' | 'EM'): void {
   const range = getCurrentRange();
-  if (!range) return;
-  // Guard: selection must be inside the editor, not the main document
-  if (!root.contains(range.commonAncestorContainer)) return;
+  console.log(`[commands] toggleInline(${tagName}) range:`, range);
+  if (!range) { console.warn('[commands] no range from getCurrentRange'); return; }
 
-  const existing = getAncestorByTag(
-    range.commonAncestorContainer,
-    tagName,
-    root,
-  );
+  const inRoot = root.contains(range.commonAncestorContainer);
+  console.log(`[commands] commonAncestorContainer in root:`, inRoot, range.commonAncestorContainer);
+  if (!inRoot) { console.warn('[commands] range is outside editor root'); return; }
+
+  console.log(`[commands] range collapsed:`, range.collapsed, '— text:', range.toString());
+
+  const existing = getAncestorByTag(range.commonAncestorContainer, tagName, root);
+  console.log(`[commands] existing <${tagName}>:`, existing);
 
   if (existing) {
-    // Unwrap: replace the element with its children
     unwrapElement(existing);
   } else {
-    if (range.collapsed) return; // Nothing selected — nothing to wrap
+    if (range.collapsed) { console.warn('[commands] range is collapsed — nothing to wrap'); return; }
     wrapRangeWithElement(range, tagName.toLowerCase());
   }
 }
@@ -89,16 +90,25 @@ function unwrapElement(el: Element): void {
  */
 export function setHeading(root: Element, level: 1 | 2 | 3 | 4): void {
   const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return;
-  const anchor = sel.getRangeAt(0).commonAncestorContainer;
-  if (!root.contains(anchor)) return;
+  console.log(`[commands] setHeading(${level}) sel:`, sel, 'rangeCount:', sel?.rangeCount);
+  if (!sel || sel.rangeCount === 0) { console.warn('[commands] setHeading: no selection'); return; }
 
-  const block = getBlockAncestor(anchor, root);
-  if (!block || block === root) return;
+  const anchor = sel.getRangeAt(0).commonAncestorContainer;
+  console.log(`[commands] setHeading anchor:`, anchor, 'in root:', root.contains(anchor));
+  if (!root.contains(anchor)) { console.warn('[commands] setHeading: anchor outside root'); return; }
+
+  let block = getBlockAncestor(anchor, root);
+
+  // If no block found, the caret is directly in the root (empty editor or bare
+  // text node). Wrap whatever is there in a <p> first, then replace it.
+  if (!block || block === root) {
+    block = ensureBlockInRoot(root);
+  }
+  if (!block) { console.warn('[commands] setHeading: could not find or create block'); return; }
 
   const targetTag = `H${level}`;
   const newTag = block.tagName === targetTag ? 'P' : targetTag;
-
+  console.log(`[commands] setHeading replacing <${block.tagName}> with <${newTag}>`);
   replaceBlockTag(block, newTag);
 }
 
@@ -120,9 +130,12 @@ export function toggleOrderedList(root: Element): void {
 
 function toggleList(root: Element, listTag: 'UL' | 'OL'): void {
   const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return;
+  console.log(`[commands] toggleList(${listTag}) sel:`, sel, 'rangeCount:', sel?.rangeCount);
+  if (!sel || sel.rangeCount === 0) { console.warn('[commands] toggleList: no selection'); return; }
+
   const anchorNode = sel.getRangeAt(0).commonAncestorContainer;
-  if (!root.contains(anchorNode)) return;
+  console.log(`[commands] toggleList anchorNode:`, anchorNode, 'in root:', root.contains(anchorNode));
+  if (!root.contains(anchorNode)) { console.warn('[commands] toggleList: anchor outside root'); return; }
 
   // Check if we're already inside a list item of this type
   const li = getAncestorByTag(anchorNode, 'LI', root);
@@ -157,8 +170,9 @@ function toggleList(root: Element, listTag: 'UL' | 'OL'): void {
   }
 
   // Convert current block to a list item
-  const block = getBlockAncestor(anchorNode, root);
-  if (!block || block === root) return;
+  let block = getBlockAncestor(anchorNode, root);
+  if (!block || block === root) block = ensureBlockInRoot(root);
+  if (!block) return;
 
   const li2 = document.createElement('li');
   li2.innerHTML = block.innerHTML;
@@ -242,6 +256,23 @@ function replaceBlockTag(block: Element, newTag: string): void {
       collapseInto(newEl);
     }
   }
+}
+
+/**
+ * When the caret is directly inside root (no block wrapper), wrap all root
+ * children in a <p> and return it so commands have a block to act on.
+ */
+function ensureBlockInRoot(root: Element): Element | null {
+  // Collect all direct children into a <p>
+  const p = document.createElement('p');
+  while (root.firstChild) {
+    p.appendChild(root.firstChild);
+  }
+  // If the paragraph ended up empty, give it a <br> so it is focusable
+  if (!p.textContent?.trim()) p.innerHTML = '<br>';
+  root.appendChild(p);
+  collapseInto(p);
+  return p;
 }
 
 function collapseInto(el: Element): void {

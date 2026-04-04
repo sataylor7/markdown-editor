@@ -27,8 +27,7 @@ interface ToolbarItem {
   id: string;
   label: string;
   icon?: string;
-  text?: string; // fallback text label if no icon
-  shortcut?: string;
+  text?: string;
   isActive?: (root: Element) => boolean;
   action: (root: Element, onLinkRequest: () => void) => void;
 }
@@ -40,57 +39,28 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     id: 'bold',
     label: 'Bold (Ctrl+B)',
     icon: ICONS.bold,
-    shortcut: 'Ctrl+B',
-    isActive: (root) =>
-      selectionIsInTag('STRONG', root) || selectionIsInTag('B', root),
+    isActive: (root) => selectionIsInTag('STRONG', root) || selectionIsInTag('B', root),
     action: (root) => toggleInline(root, 'STRONG'),
   },
   {
     id: 'italic',
     label: 'Italic (Ctrl+I)',
     icon: ICONS.italic,
-    shortcut: 'Ctrl+I',
-    isActive: (root) =>
-      selectionIsInTag('EM', root) || selectionIsInTag('I', root),
+    isActive: (root) => selectionIsInTag('EM', root) || selectionIsInTag('I', root),
     action: (root) => toggleInline(root, 'EM'),
   },
   {
     id: 'link',
     label: 'Insert Link (Ctrl+K)',
     icon: ICONS.link,
-    shortcut: 'Ctrl+K',
     isActive: (root) => getLinkAtCursor(root) !== null,
     action: (_root, onLinkRequest) => onLinkRequest(),
   },
   'separator',
-  {
-    id: 'h1',
-    label: 'Heading 1',
-    text: 'H1',
-    isActive: (root) => headingIsActive(root, 1),
-    action: (root) => setHeading(root, 1),
-  },
-  {
-    id: 'h2',
-    label: 'Heading 2',
-    text: 'H2',
-    isActive: (root) => headingIsActive(root, 2),
-    action: (root) => setHeading(root, 2),
-  },
-  {
-    id: 'h3',
-    label: 'Heading 3',
-    text: 'H3',
-    isActive: (root) => headingIsActive(root, 3),
-    action: (root) => setHeading(root, 3),
-  },
-  {
-    id: 'h4',
-    label: 'Heading 4',
-    text: 'H4',
-    isActive: (root) => headingIsActive(root, 4),
-    action: (root) => setHeading(root, 4),
-  },
+  { id: 'h1', label: 'Heading 1', text: 'H1', isActive: (root) => selectionIsInTag('H1', root), action: (root) => setHeading(root, 1) },
+  { id: 'h2', label: 'Heading 2', text: 'H2', isActive: (root) => selectionIsInTag('H2', root), action: (root) => setHeading(root, 2) },
+  { id: 'h3', label: 'Heading 3', text: 'H3', isActive: (root) => selectionIsInTag('H3', root), action: (root) => setHeading(root, 3) },
+  { id: 'h4', label: 'Heading 4', text: 'H4', isActive: (root) => selectionIsInTag('H4', root), action: (root) => setHeading(root, 4) },
   'separator',
   {
     id: 'ul',
@@ -99,11 +69,7 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     isActive: (root) => {
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return false;
-      const li = getAncestorByTag(
-        sel.getRangeAt(0).commonAncestorContainer,
-        'LI',
-        root,
-      );
+      const li = getAncestorByTag(sel.getRangeAt(0).commonAncestorContainer, 'LI', root);
       return li?.parentElement?.tagName === 'UL';
     },
     action: (root) => toggleUnorderedList(root),
@@ -115,20 +81,12 @@ const TOOLBAR_ITEMS: ToolbarEntry[] = [
     isActive: (root) => {
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return false;
-      const li = getAncestorByTag(
-        sel.getRangeAt(0).commonAncestorContainer,
-        'LI',
-        root,
-      );
+      const li = getAncestorByTag(sel.getRangeAt(0).commonAncestorContainer, 'LI', root);
       return li?.parentElement?.tagName === 'OL';
     },
     action: (root) => toggleOrderedList(root),
   },
 ];
-
-function headingIsActive(root: Element, level: number): boolean {
-  return selectionIsInTag(`H${level}`, root);
-}
 
 // ── Toolbar rendering ─────────────────────────────────────────────────────────
 
@@ -138,10 +96,6 @@ export interface ToolbarOptions {
   onLinkRequest: () => void;
 }
 
-/**
- * Render the toolbar into `container` and return an `updateActiveState` function
- * that should be called on selectionchange events.
- */
 export function renderToolbar(
   container: HTMLElement,
   options: ToolbarOptions,
@@ -151,7 +105,7 @@ export function renderToolbar(
   for (const item of TOOLBAR_ITEMS) {
     if (item === 'separator') {
       const sep = document.createElement('div');
-      sep.className = 'toolbar-separator';
+      sep.className = 'wmd-separator';
       sep.setAttribute('aria-hidden', 'true');
       container.appendChild(sep);
       continue;
@@ -159,10 +113,11 @@ export function renderToolbar(
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'toolbar-btn';
+    btn.className = 'wmd-btn';
     btn.setAttribute('aria-label', item.label);
     btn.setAttribute('aria-pressed', 'false');
     btn.title = item.label;
+    btn.tabIndex = -1;
 
     if (item.icon) {
       btn.innerHTML = item.icon;
@@ -170,34 +125,14 @@ export function renderToolbar(
       btn.textContent = item.text;
     }
 
-    btn.addEventListener('mousedown', (e) => {
-      // Save the current selection before the browser can disturb it.
-      // In some browsers (especially with Shadow DOM) focus can shift during
-      // mousedown even with preventDefault, clearing window.getSelection().
-      const sel = window.getSelection();
-      const savedRange =
-        sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
+    // mousedown: prevent focus loss from the contenteditable
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
 
-      // Prevent focus from leaving the contenteditable
-      e.preventDefault();
-
-      // Re-focus the editor and restore the saved selection.
-      // This is the robust path: some browsers (especially with Shadow DOM)
-      // still move focus on mousedown despite preventDefault.
-      options.content.focus();
-      if (savedRange && sel) {
-        sel.removeAllRanges();
-        sel.addRange(savedRange);
-      }
-
+    // click: selection is still intact in light DOM because mousedown was prevented
+    btn.addEventListener('click', () => {
       item.action(options.root, options.onLinkRequest);
       updateActiveState();
     });
-
-    // tabIndex="-1" prevents Tab from landing on toolbar buttons (they are
-    // mouse-only controls), which also reinforces that they should not steal
-    // keyboard focus from the editor.
-    btn.tabIndex = -1;
 
     container.appendChild(btn);
     buttons.set(item.id, btn);
@@ -208,8 +143,7 @@ export function renderToolbar(
       if (item === 'separator') continue;
       const btn = buttons.get(item.id);
       if (!btn || !item.isActive) continue;
-      const active = item.isActive(options.root);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', item.isActive(options.root) ? 'true' : 'false');
     }
   }
 

@@ -73,7 +73,17 @@ export function collapseToEnd(node: Node): void {
  * Returns the nearest block ancestor (or the node itself if it is a block).
  */
 export function getBlockAncestor(node: Node, root: Element): Element | null {
-  const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'LI', 'UL', 'OL', 'BLOCKQUOTE']);
+  const BLOCK_TAGS = new Set([
+    'P',
+    'H1',
+    'H2',
+    'H3',
+    'H4',
+    'LI',
+    'UL',
+    'OL',
+    'BLOCKQUOTE',
+  ]);
   let current: Node | null = node;
   while (current && current !== root) {
     if (current.nodeType === Node.ELEMENT_NODE) {
@@ -89,11 +99,18 @@ export function getBlockAncestor(node: Node, root: Element): Element | null {
  * Return the nearest ancestor element of `node` matching `tagName`,
  * stopping at `root`. Returns null if not found.
  */
-export function getAncestorByTag(node: Node, tagName: string, root: Element): Element | null {
+export function getAncestorByTag(
+  node: Node,
+  tagName: string,
+  root: Element,
+): Element | null {
   let current: Node | null = node;
   const tag = tagName.toUpperCase();
   while (current && current !== root) {
-    if (current.nodeType === Node.ELEMENT_NODE && (current as Element).tagName === tag) {
+    if (
+      current.nodeType === Node.ELEMENT_NODE &&
+      (current as Element).tagName === tag
+    ) {
       return current as Element;
     }
     current = current.parentNode;
@@ -107,5 +124,11 @@ export function getAncestorByTag(node: Node, tagName: string, root: Element): El
 export function selectionIsInTag(tagName: string, root: Element): boolean {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return false;
-  return getAncestorByTag(sel.getRangeAt(0).commonAncestorContainer, tagName, root) !== null;
+  return (
+    getAncestorByTag(
+      sel.getRangeAt(0).commonAncestorContainer,
+      tagName,
+      root,
+    ) !== null
+  );
 }
